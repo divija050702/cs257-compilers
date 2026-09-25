@@ -5,16 +5,16 @@
 %}
 %%
 [A-Z][a-zA-Z]* { 
-		yylval.sname = strdup(yytext);
-		return NAME; 
+		        yylval.sname = strdup(yytext);
+		        return NAME; 
                }
-: 	       {
-		return yytext[0]; 
-	       }
+: 	           {
+		        return yytext[0]; 
+	           }
 [ \t\n]        { }
 [0-9][0-9]*    {
-		yylval.sscore = atoi(yytext); 
-		return SCORE; 
+		        yylval.sscore = atoi(yytext); 
+		        return SCORE; 
                }  
 %%
 int yywrap(){
