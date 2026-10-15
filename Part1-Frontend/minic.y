@@ -72,7 +72,7 @@ stmt          : asgn ';'                         {$$ = $1;}
 decl          : INT ID ';'                       {$$ = createDecl($2);}
 asgn          : ID '=' rhs                       {$$ = createAsgn(createVar($1), $3);}
 rhs           : expr                             {$$ = $1;}
-              | readcall			 {$$ = $1;}
+              | readcall			             {$$ = $1;}
               | recursivecall                    {$$ = $1;}
 readcall      : READ'('')'                       {$$ = createCall($1);}
 printcall     : PRINT'('term')'                  {$$ = createCall($1, $3);}
