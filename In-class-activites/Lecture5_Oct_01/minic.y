@@ -36,8 +36,8 @@ stmts : stmts asgn {$1 -> push_back($2);
                     $$ = $1;} 
       | asgn {$$ = new vector<astNode*> (); 
               $$ -> push_back($1);} 
-decl : INT ID {$$ = createDecl($2);}
-asgn : ID '=' expr {$$ = createAsgn(createVar($1), $3);}
+decl : INT ID ';' {$$ = createDecl($2);}
+asgn : ID '=' expr ';' {$$ = createAsgn(createVar($1), $3);}
 expr : term {$$ = $1;}
      | uexpr {$$ = $1;}
      | bexpr {$$ = $1;}
