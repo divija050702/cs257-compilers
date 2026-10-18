@@ -35,7 +35,7 @@ int func(int i) {
     }
 
     if (c > 20) {
-        func(i - 1);
+        func(0);
     }
 
     return c;
