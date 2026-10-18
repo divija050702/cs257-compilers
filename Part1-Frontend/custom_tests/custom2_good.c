@@ -20,6 +20,6 @@ int func(int i){
 		c = c + a;
 	}
 	
-	return a+b;
+	return c;
 }
 
