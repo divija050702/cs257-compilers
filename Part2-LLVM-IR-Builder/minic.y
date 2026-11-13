@@ -100,12 +100,12 @@ int main(int argc, char** argv){
 	yyparse(); // Will set the root
 	int sem_flag = semantic_analysis(root);
 	if (sem_flag == 0) {
-                printNode(root);
-                // Convert to LLVM IR
-                preprocess(root);
+        printNode(root);
+        // Convert to LLVM IR
+        preprocess(root);
 		LLVMModuleRef mod = buildLLVMIR(root);
-                char *ir = LLVMPrintModuleToString(mod);
-                printf("%s\n", ir);
+        char *ir = LLVMPrintModuleToString(mod);
+        printf("%s\n", ir);
 		// Code optimizer
 		// Assembly code generator
 	}
