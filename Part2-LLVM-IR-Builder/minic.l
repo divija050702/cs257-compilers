@@ -7,7 +7,7 @@
 letter [a-zA-Z]
 digit [0-9]
 %%
-int			{return INT;}
+int			            {return INT;}
 void                    {return VOID;}
 extern                  {return EXTERN;}
 return                  {return RET;}
@@ -17,15 +17,15 @@ while                   {return WHILE;}
 print                   {yylval.print = strdup(yytext); return PRINT;}
 read                    {yylval.callname = strdup(yytext); return READ;}
 {letter}[a-zA-Z0-9_]*	{yylval.idname = strdup(yytext); return ID;}
-{digit}+		{yylval.ival = atoi(yytext); return NUM;}
-">"			{return GT;}
-"<"			{return LT;}
-"=="			{return EQ;}
+{digit}+		        {yylval.ival = atoi(yytext); return NUM;}
+">"			            {return GT;}
+"<"			            {return LT;}
+"=="			        {return EQ;}
 "!="                    {return NEQ;}
-">="			{return GE;}
-"<="			{return LE;}
+">="			        {return GE;}
+"<="			        {return LE;}
 [ \t\n]
-.			{return yytext[0];}
+.			            {return yytext[0];}
 %%
 
 int yywrap(){
