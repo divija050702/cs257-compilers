@@ -170,7 +170,7 @@ static LLVMBasicBlockRef genIRStmt(astNode *node, LLVMBuilderRef builder, LLVMBa
     }
 }
 
-void removeNoPredBBs(LLVMBasicBlockRef entryBB, LLVMValueRef func) {
+static void removeNoPredBBs(LLVMBasicBlockRef entryBB, LLVMValueRef func) {
     queue<LLVMBasicBlockRef> basicBlocks;
     vector<LLVMBasicBlockRef> seen;
 
