@@ -34,9 +34,9 @@ astNode *root;
 %start prog /* build the grammar bottom up */
 %%
 prog          : exprint exread func              {$$ = createProg($1, $2, $3);
-	        				  root = $$;}
+	        				                      root = $$;}
               | exread exprint func              {$$ = createProg($2, $1, $3);
-					          root = $$;}
+					                              root = $$;}
 exprint       : EXTERN VOID PRINT'('INT')'';'    {$$ = createExtern($3);} 
 exread        : EXTERN INT READ'('')'';'         {$$ = createExtern($3);}
 func          : INT ID '(' param ')' block       {$$ = createFunc($2, $4, $6);}
@@ -54,7 +54,7 @@ cond          : expr GT expr                     {$$ = createRExpr($1, $3, gt);}
 block         : '{' decls stmts '}'              {$2 -> insert($2->end(), $3-> begin(), $3 ->end());
                                                   delete $3;
                                                   $$ = createBlock($2);}
-	      | '{' stmts '}'                    {$$ = createBlock($2);}
+	          | '{' stmts '}'                    {$$ = createBlock($2);}
 decls         : decls decl                       {$1 -> push_back($2); 
                                                   $$ = $1;} 
               | decl                             {$$ = new vector<astNode*> (); 
@@ -74,14 +74,14 @@ stmt          : asgn ';'                         {$$ = $1;}
 decl          : INT ID ';'                       {$$ = createDecl($2);}
 asgn          : ID '=' rhs                       {$$ = createAsgn(createVar($1), $3);}
 rhs           : expr                             {$$ = $1;}
-              | readcall			 {$$ = $1;}
+              | readcall			             {$$ = $1;}
               | recursivecall                    {$$ = $1;}
 readcall      : READ'('')'                       {$$ = createCall($1);}
 printcall     : PRINT'('term')'                  {$$ = createCall($1, $3);}
 recursivecall : ID'('')'                         {$$ = createCall($1);}
-	      | ID'('term')'                     {$$ = createCall($1, $3);}     
+	          | ID'('term')'                     {$$ = createCall($1, $3);}     
 ret           : RET term                         {$$ = createRet($2);}
-              | RET '('term')'  	         {$$ = createRet($3);}
+              | RET '('term')'  	             {$$ = createRet($3);}
 expr          : term                             {$$ = $1;}
               | uexpr                            {$$ = $1;}
               | bexpr                            {$$ = $1;}
