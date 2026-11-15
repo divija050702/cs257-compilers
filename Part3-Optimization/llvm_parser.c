@@ -7,6 +7,7 @@
 #include <vector>
 #include <set>
 #include <map>
+#include <array>
 
 #define prt(x) if(x) { printf("%s\n", x); }
 
@@ -234,7 +235,133 @@ bool eliminateDeadCode(LLVMBasicBlockRef basicBlock) {
 //	printf("Local Optimization Iterations: %d\n", iter-1);
 //}
 
-std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>> findReachingDefinitions(LLVMValueRef function) {
+std::array<std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>>, 4> analyseLiveVariables(LLVMValueRef function) {
+	// Step 1: Create the GEN sets for each BB
+	// All the loads instructions which don't have a corresponding stores (check for those before the load instruction)
+	std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>> gen;
+	for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
+			basicBlock;
+			basicBlock = LLVMGetNextBasicBlock(basicBlock)) {
+		for (LLVMValueRef instruction = LLVMGetFirstInstruction(basicBlock);
+				instruction;
+				instruction = LLVMGetNextInstruction(instruction)) {
+			LLVMOpcode op = LLVMGetInstructionOpcode(instruction);
+		        bool addToGen = true;	
+			if (op == LLVMLoad) {
+				for (LLVMValueRef subInstruction = LLVMGetPreviousInstruction(instruction);
+						subInstruction;
+						subInstruction = LLVMGetPreviousInstruction(subInstruction)) {
+					LLVMOpcode subop = LLVMGetInstructionOpcode(subInstruction);
+					if (subop == LLVMStore && LLVMGetOperand(instruction, 0) == LLVMGetOperand(subInstruction, 1)) {
+						addToGen = false;
+						break;
+					}
+				}
+				if (addToGen) {
+					gen[basicBlock].insert(instruction);
+				}
+			}
+		}
+	}
+
+	// Step 2: Collect all load instructions from the function
+	std::set<LLVMValueRef> loads;
+	for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
+			basicBlock;
+			basicBlock = LLVMGetNextBasicBlock(basicBlock)) {
+		for (LLVMValueRef instruction = LLVMGetFirstInstruction(basicBlock);
+				instruction;
+				instruction = LLVMGetNextInstruction(instruction)) {
+			LLVMOpcode op = LLVMGetInstructionOpcode(instruction);
+			if (op == LLVMLoad) {
+				loads.insert(instruction);
+			}
+		}
+	}
+
+	// Step 3: Create the KILL sets for each BB
+	std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>> kill;
+	for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
+			basicBlock;
+			basicBlock = LLVMGetNextBasicBlock(basicBlock)) {
+		for (LLVMValueRef instruction = LLVMGetFirstInstruction(basicBlock);
+				instruction;
+				instruction = LLVMGetNextInstruction(instruction)) {	
+			LLVMOpcode op = LLVMGetInstructionOpcode(instruction);
+			if (op == LLVMStore) {
+				for (LLVMValueRef load : loads) {
+					if (LLVMGetOperand(load, 0) == LLVMGetOperand(instruction, 1)) {
+						kill[basicBlock].insert(load);
+					}
+				}
+			}
+		}
+	}
+
+	// Step 4: Find the successors of each BB
+	std::map<LLVMBasicBlockRef, std::set<LLVMBasicBlockRef>> succs;
+	for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
+			basicBlock;
+			basicBlock = LLVMGetNextBasicBlock(basicBlock)) {
+		LLVMValueRef term = LLVMGetBasicBlockTerminator(basicBlock);
+		if (term == NULL) {
+			fprintf(stderr, "Terminator for BB %s is NULL\n", LLVMGetBasicBlockName(basicBlock));
+			continue;
+		}
+		unsigned numSuccs = LLVMGetNumSuccessors(term);
+		for (unsigned i = 0; i < numSuccs; i++) {
+			LLVMBasicBlockRef succ = LLVMGetSuccessor(term, i);
+			succs[basicBlock].insert(succ);
+		}
+	}
+		
+
+	// Step 5: Iteratively calculate IN and OUT for each BB until we reach a fixed point
+	// OUT = U (IN (succs)) and IN = GEN U (OUT - KILL)
+	std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>> out;
+	std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>> in;
+	
+	for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
+			basicBlock;
+			basicBlock = LLVMGetNextBasicBlock(basicBlock)) {
+		out[basicBlock] = {};
+		in[basicBlock] = gen[basicBlock];
+	}
+
+	bool changed;
+	do {
+		changed = false;
+		for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
+				basicBlock;
+				basicBlock = LLVMGetNextBasicBlock(basicBlock)) {
+			
+			out[basicBlock].clear();
+			
+			for (LLVMBasicBlockRef succ : succs[basicBlock]) {
+				out[basicBlock].insert(in[succ].begin(), in[succ].end());
+			}
+
+			std::set<LLVMValueRef> oldIn = in[basicBlock];
+			in[basicBlock] = out[basicBlock];
+			
+			for (LLVMValueRef killInstruction : kill[basicBlock]) {
+				in[basicBlock].erase(killInstruction);
+			}
+
+			in[basicBlock].insert(gen[basicBlock].begin(), gen[basicBlock].end());
+			
+			// Can check for either in / out. If one doesn't change the other won't change
+			if (in[basicBlock] != oldIn)
+				changed = true;
+		}
+
+	} while (changed);
+
+	return {in, out, gen, kill};
+
+}
+
+std::array<std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>>, 4> findReachingDefinitions(LLVMValueRef function) {
 	// Step 1: Create the GEN sets for each BB
 	std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>> gen;
 	for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
@@ -279,10 +406,15 @@ std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>> findReachingDefinitions(LLVM
 	for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
 			basicBlock;
 			basicBlock = LLVMGetNextBasicBlock(basicBlock)) {
-		for (LLVMValueRef genInstruction : gen[basicBlock]) {
-			for (LLVMValueRef store : stores) {
-				if (store != genInstruction && LLVMGetOperand(store, 1) == LLVMGetOperand(genInstruction, 1)) {
-					kill[basicBlock].insert(store);
+		for (LLVMValueRef instruction = LLVMGetFirstInstruction(basicBlock);
+				instruction;
+				instruction = LLVMGetNextInstruction(instruction)) {	
+			LLVMOpcode op = LLVMGetInstructionOpcode(instruction);
+			if (op == LLVMStore) {
+				for (LLVMValueRef store : stores) {
+					if (store != instruction && LLVMGetOperand(store, 1) == LLVMGetOperand(instruction, 1)) {
+						kill[basicBlock].insert(store);
+					}
 				}
 			}
 		}
@@ -346,13 +478,13 @@ std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>> findReachingDefinitions(LLVM
 
 	} while (changed);
 
-	return in;
+	return {in, out, gen, kill};
 
 }
 
 bool propagateConstants(LLVMValueRef function) {
 	bool changed = false;
-	std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>> in = findReachingDefinitions(function);
+	std::map<LLVMBasicBlockRef, std::set<LLVMValueRef>> in = findReachingDefinitions(function)[0];
 	
 	for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
 			basicBlock;
