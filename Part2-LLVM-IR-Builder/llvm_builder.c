@@ -9,6 +9,7 @@
 #include <queue>
 #include <algorithm>
 #include <vector>
+#include <cstring>
 
 using namespace std;
 
@@ -65,13 +66,21 @@ static LLVMValueRef genIRExpr(astNode *node, LLVMBuilderRef builder) {
                 return LLVMBuildICmp(builder, LLVMIntNE, lhs_expr_ref, rhs_expr_ref, "");
         }
         case ast_stmt: {
-            // Read function call as per grammar
-            if (node->stmt.type == ast_call) {
-                LLVMValueRef *read_args = NULL;
-                LLVMValueRef read_call = LLVMBuildCall2(builder, read_type, read_func, read_args, 0, "");
-                return read_call;
+            if (node->stmt.type != ast_call) {
+                return nullptr;
             }
-            
+
+            const astStmt &stmt = node->stmt;
+            if (std::strcmp(stmt.call.name, "read") == 0) {
+                return LLVMBuildCall2(builder, read_type, read_func, nullptr, 0, "");
+            }
+
+            if (!stmt.call.param) {
+                return LLVMBuildCall2(builder, func_type, func, nullptr, 0, "");
+            }
+
+            LLVMValueRef arg = genIRExpr(stmt.call.param, builder);
+            return LLVMBuildCall2(builder, func_type, func, &arg, 1, "");
         }
         default: {
             return nullptr;
@@ -97,10 +106,19 @@ static LLVMBasicBlockRef genIRStmt(astNode *node, LLVMBuilderRef builder, LLVMBa
             return startBB;
         }
         case ast_call: {
-            // Print function call as per grammar
             LLVMPositionBuilderAtEnd(builder, startBB);
-            LLVMValueRef print_args = genIRExpr(stmt->call.param, builder);
-            LLVMValueRef print_call = LLVMBuildCall2(builder, print_type, print_func, &print_args, 1, "");
+
+            bool isPrint = std::strcmp(stmt->call.name, "print") == 0;
+            LLVMValueRef callee = isPrint ? print_func : func;
+            LLVMTypeRef calleeType = isPrint ? print_type : func_type;
+
+            if (stmt->call.param) {
+                LLVMValueRef arg = genIRExpr(stmt->call.param, builder);
+                LLVMBuildCall2(builder, calleeType, callee, &arg, 1, "");
+            } else {
+                LLVMBuildCall2(builder, calleeType, callee, nullptr, 0, "");
+            }
+
             return startBB;
         }
         case ast_while: {
@@ -170,7 +188,7 @@ static LLVMBasicBlockRef genIRStmt(astNode *node, LLVMBuilderRef builder, LLVMBa
     }
 }
 
-static void removeNoPredBBs(LLVMBasicBlockRef entryBB, LLVMValueRef func) {
+void removeNoPredBBs(LLVMBasicBlockRef entryBB, LLVMValueRef func) {
     queue<LLVMBasicBlockRef> basicBlocks;
     vector<LLVMBasicBlockRef> seen;
 
@@ -279,4 +297,3 @@ LLVMModuleRef buildLLVMIR(astNode *root) {
     LLVMDisposeBuilder(builder);
     return mod;
 }
-
