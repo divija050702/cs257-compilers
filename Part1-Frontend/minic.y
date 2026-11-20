@@ -60,7 +60,7 @@ decls         : decls decl                       {$1 -> push_back($2);
 stmts         : stmts stmt                       {$1 -> push_back($2); 
                                                   $$ = $1;} 
               | stmt                             {$$ = new vector<astNode*> (); 
-                                                  $$ -> push_back$1;}
+                                                  $$ -> push_back($1);}
 stmt          : asgn ';'                         {$$ = $1;}
               | ret ';'                          {$$ = $1;}
               | printcall ';'                    {$$ = $1;}
