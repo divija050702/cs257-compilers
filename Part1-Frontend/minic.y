@@ -43,12 +43,12 @@ param         :                                  {$$ = NULL;}
 while         : WHILE '(' cond ')' stmt          {$$ = createWhile($3, $5);}
 ifelse        : IF '(' cond ')' stmt ELSE stmt   {$$ = createIf($3, $5, $7);}
 if            : IF '(' cond ')' stmt %prec IF    {$$ = createIf($3, $5, NULL);}
-cond          : expr GT expr                     {$$ = createRExpr($1, $3, gt);}
-              | expr LT expr                     {$$ = createRExpr($1, $3, lt);}
-              | expr EQ expr                     {$$ = createRExpr($1, $3, eq);}
-              | expr GE expr                     {$$ = createRExpr($1, $3, ge);}
-              | expr LE expr                     {$$ = createRExpr($1, $3, le);}
-              | expr NEQ expr                    {$$ = createRExpr($1, $3, neq);}
+cond          : term GT term                     {$$ = createRExpr($1, $3, gt);}
+              | term LT term                     {$$ = createRExpr($1, $3, lt);}
+              | term EQ term                     {$$ = createRExpr($1, $3, eq);}
+              | term GE term                     {$$ = createRExpr($1, $3, ge);}
+              | term LE term                     {$$ = createRExpr($1, $3, le);}
+              | term NEQ term                    {$$ = createRExpr($1, $3, neq);}
 block         : '{' decls stmts '}'              {$2 -> insert($2->end(), $3-> begin(), $3 ->end());
                                                   delete $3;
                                                   $$ = createBlock($2);}
