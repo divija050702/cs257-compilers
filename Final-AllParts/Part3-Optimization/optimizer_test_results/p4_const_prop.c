@@ -21,5 +21,5 @@ int func(int i){
 	print(a);
 	print(b);
 	print(c);
-	return (b+c);
+	return (c);
 }
