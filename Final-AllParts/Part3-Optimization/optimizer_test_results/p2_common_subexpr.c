@@ -7,7 +7,7 @@ int func(int p){
 	int c2;
 	a = 10;
 	c1 = a + p;
-  c2 = a + p;
+    c2 = a + p;
 	
-	return (c1+c2);
+	return c2;
 }
