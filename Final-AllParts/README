@@ -1,0 +1,30 @@
+miniC Compiler
+
+This compiler takes a miniC source file and generates 32-bit x86 assembly.
+It parses the input, checks for semantic errors, builds and optimizes LLVM
+IR, allocates registers, and writes the assembly to a file.
+
+Build
+
+You need g++, make, lex, yacc, and the LLVM 21 development tools
+(including llvm-config-21).
+
+From the Final-AllParts directory, run:
+
+    make
+
+Run
+
+    ./minic.out input.c output.s
+
+Replace input.c with your miniC source file and output.s with the name
+you want for the generated assembly file. The output name must end in .s.
+
+The compiler prints the parsed AST, the preprocessed AST, and the LLVM IR
+before and after optimization. It saves the assembly in the output file.
+
+Clean
+
+To remove the compiler executable and generated lexer and parser files, run:
+
+    make clean
