@@ -50,10 +50,10 @@ static void computeLiveness(LLVMBasicBlockRef bb) {
              use;
              use = LLVMGetNextUse(use)) {
 
-            LLVMValueRef user = LLVMGetUser(use);
+            map<LLVMValueRef, int>::const_iterator position = inst_index.find(LLVMGetUser(use));
 
-            if (inst_index[user] > liveness_end) {
-                liveness_end = inst_index[user];
+            if (position != inst_index.end()) {
+                liveness_end = std::max(liveness_end, position->second);
             }
         }
 
@@ -90,7 +90,7 @@ static LLVMValueRef findSpill(LLVMValueRef instruction) {
 }
 
 static void performLinearScan(LLVMBasicBlockRef bb) {
-    set<int> available_phys_regs = {EBX, ECX}; // we're using only two of the three available registers
+    set<int> available_phys_regs = {EBX, ECX, EDX};
     for (LLVMValueRef instruction = LLVMGetFirstInstruction(bb);
          instruction;
          instruction = LLVMGetNextInstruction(instruction)) {
@@ -134,6 +134,11 @@ static void performLinearScan(LLVMBasicBlockRef bb) {
 
                         available_phys_regs.insert(reg_map[second_operand]);
                     }
+
+                    if (live_range[instruction].second == current_index) {
+                        available_phys_regs.insert(reg_map[instruction]);
+                    }
+
                     continue;
                 }
             }
@@ -182,19 +187,26 @@ static void performLinearScan(LLVMBasicBlockRef bb) {
                     }
                 }
             }
+
+            if (reg_map[instruction] != SPILL && 
+                live_range[instruction].second == current_index) {
+                available_phys_regs.insert(reg_map[instruction]);
+            }
         }
     }
 }
 
 map<LLVMValueRef, int> allocateRegisters(LLVMModuleRef mod) {
     reg_map.clear();
-
+    
     for (LLVMValueRef function = LLVMGetFirstFunction(mod);
          function;
          function = LLVMGetNextFunction(function)) {
+
         for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
              basicBlock;
              basicBlock = LLVMGetNextBasicBlock(basicBlock)) {
+            
             inst_index.clear();
             live_range.clear();
             sorted_list.clear();
