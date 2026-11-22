@@ -188,20 +188,22 @@ static void performLinearScan(LLVMBasicBlockRef bb) {
 
 map<LLVMValueRef, int> allocateRegisters(LLVMModuleRef mod) {
     reg_map.clear();
-    // we only have one function in MiniC
-    LLVMValueRef function = LLVMGetFirstFunction(mod);
-    for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
-        basicBlock;
-        basicBlock = LLVMGetNextBasicBlock(basicBlock)) {
-        
-        inst_index.clear();
-        live_range.clear();
-        sorted_list.clear();
 
-        assignInstructionIndices(basicBlock);
-        computeLiveness(basicBlock);
-        createSortedList();
-        performLinearScan(basicBlock);
+    for (LLVMValueRef function = LLVMGetFirstFunction(mod);
+         function;
+         function = LLVMGetNextFunction(function)) {
+        for (LLVMBasicBlockRef basicBlock = LLVMGetFirstBasicBlock(function);
+             basicBlock;
+             basicBlock = LLVMGetNextBasicBlock(basicBlock)) {
+            inst_index.clear();
+            live_range.clear();
+            sorted_list.clear();
+
+            assignInstructionIndices(basicBlock);
+            computeLiveness(basicBlock);
+            createSortedList();
+            performLinearScan(basicBlock);
+        }
     }
 
     return reg_map;
